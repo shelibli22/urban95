@@ -6,12 +6,11 @@
     <title>סיור במרחב לגיל הרך (0-3) - גני תקווה</title>
     <style>
         :root {
-            /* פלטת הצבעים בהשראת לוגו גני תקווה */
-            --primary: #00477e;       /* הכחול העמוק מהלוגו */
+            --primary: #00477e;
             --primary-hover: #00335c;
-            --accent-orange: #f28d22;  /* הכתום מהלוגו */
-            --accent-cyan: #00a5bc;    /* הטורקיז/תכלת */
-            --accent-green: #6ebb44;   /* הירוק */
+            --accent-orange: #f28d22;
+            --accent-cyan: #00a5bc;
+            --accent-green: #6ebb44;
             --bg: #f4f7f9;
             --card-bg: #ffffff;
             --text: #1a2530;
@@ -19,304 +18,163 @@
             --border: #d2dee7;
         }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: system-ui, -apple-system, sans-serif;
-        }
-
-        body {
-            background-color: var(--bg);
-            color: var(--text);
-            padding: 20px;
-            line-height: 1.6;
-        }
-
-        .container {
-            max-width: 750px;
-            margin: 0 auto;
-        }
-
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); padding: 20px; line-height: 1.6; }
+        .container { max-width: 750px; margin: 0 auto; }
+        
         header {
-            text-align: center;
-            margin-bottom: 25px;
-            background: white;
-            padding: 20px;
-            border-radius: 12px;
-            border: 1px solid var(--border);
-            box-shadow: 0 4px 10px rgba(0, 47, 126, 0.03);
-            position: relative;
-            overflow: hidden;
+            text-align: center; margin-bottom: 25px; background: white; padding: 20px; border-radius: 12px;
+            border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0, 47, 126, 0.03); position: relative; overflow: hidden;
         }
-
-        /* פס צבעוני דקורטיבי בהשראת הקשת בלוגו */
         header::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 5px;
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px;
             background: linear-gradient(90deg, var(--accent-green) 0%, var(--accent-cyan) 33%, var(--primary) 66%, var(--accent-orange) 100%);
         }
+        .logo-placeholder { max-width: 180px; max-height: 70px; margin-bottom: 12px; }
+        h1 { color: var(--primary); font-size: 1.7rem; margin-bottom: 6px; font-weight: 800; }
+        .subtitle { color: var(--text-light); font-size: 0.95rem; font-weight: 500; }
 
-        .logo-placeholder {
-            max-width: 180px;
-            max-height: 70px;
-            margin-bottom: 12px;
-        }
+        .nav-tabs { display: flex; gap: 10px; margin-bottom: 25px; background: #e2ecf5; padding: 5px; border-radius: 8px; }
+        .tab-btn { flex: 1; background: none; border: none; padding: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; color: var(--primary); border-radius: 6px; text-align: center; }
+        .tab-btn.active { background-color: var(--primary); color: white; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+        .view-section { display: none; }
+        .view-section.active { display: block; }
 
-        h1 {
-            color: var(--primary);
-            font-size: 1.7rem;
-            margin-bottom: 6px;
-            font-weight: 800;
-        }
+        .card { background: var(--card-bg); padding: 25px; border-radius: 12px; box-shadow: 0 4px 8px rgba(0, 47, 126, 0.02); border: 1px solid var(--border); margin-bottom: 20px; }
+        .form-group { margin-bottom: 22px; }
+        label { display: block; font-weight: 700; margin-bottom: 6px; color: var(--primary); font-size: 1.05rem; }
+        .help-text { font-size: 0.85rem; color: var(--text-light); margin-bottom: 10px; display: block; }
+        input[type="text"], textarea, select { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; background-color: #fcfdfe; color: var(--text); }
+        input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent-cyan); box-shadow: 0 0 0 3px rgba(0, 165, 188, 0.15); }
+        textarea { resize: vertical; min-height: 110px; }
 
-        .subtitle {
-            color: var(--text-light);
-            font-size: 0.95rem;
-            font-weight: 500;
-        }
+        button.submit-btn { width: 100%; background-color: var(--primary); color: white; border: none; padding: 15px; font-size: 1.15rem; font-weight: 700; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 6px rgba(0, 47, 8c, 0.15); }
+        button.submit-btn:hover { background-color: var(--primary-hover); }
 
-        /* ניווט בלשוניות */
-        .nav-tabs {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 25px;
-            background: #e2ecf5;
-            padding: 5px;
-            border-radius: 8px;
-        }
-
-        .tab-btn {
-            flex: 1;
-            background: none;
-            border: none;
-            padding: 12px;
-            font-size: 1rem;
-            font-weight: 700;
-            cursor: pointer;
-            color: var(--primary);
-            border-radius: 6px;
-            transition: all 0.2s;
-            text-align: center;
-        }
-
-        .tab-btn.active {
-            background-color: var(--primary);
-            color: white;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-        }
-
-        .view-section {
-            display: none;
-        }
-
-        .view-section.active {
-            display: block;
-        }
-
-        /* עיצוב כרטיסיות וטפסים */
-        .card {
-            background: var(--card-bg);
-            padding: 25px;
-            border-radius: 12px;
-            box-shadow: 0 4px 8px rgba(0, 47, 126, 0.02);
-            border: 1px solid var(--border);
-            margin-bottom: 20px;
-        }
-
-        .form-group {
-            margin-bottom: 22px;
-        }
-
-        label {
-            display: block;
-            font-weight: 700;
-            margin-bottom: 6px;
-            color: var(--primary);
-            font-size: 1.05rem;
-        }
-
-        .help-text {
-            font-size: 0.85rem;
-            color: var(--text-light);
-            margin-bottom: 10px;
-            display: block;
-        }
-
-        input[type="text"], textarea, select {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            font-size: 1rem;
-            background-color: #fcfdfe;
-            transition: all 0.2s;
-            color: var(--text);
-        }
-
-        input:focus, textarea:focus, select:focus {
-            outline: none;
-            border-color: var(--accent-cyan);
-            box-shadow: 0 0 0 3px rgba(0, 165, 188, 0.15);
-            background-color: #fff;
-        }
-
-        textarea {
-            resize: vertical;
-            min-height: 110px;
-        }
-
-        button.submit-btn {
-            width: 100%;
-            background-color: var(--primary);
-            color: white;
-            border: none;
-            padding: 15px;
-            font-size: 1.15rem;
-            font-weight: 700;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: background-color 0.2s;
-            box-shadow: 0 4px 6px rgba(0, 47, 8c, 0.15);
-        }
-
-        button.submit-btn:hover {
-            background-color: var(--primary-hover);
-        }
-
-        /* עיצוב דף התוצאות והכפתורים */
-        .results-actions {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-
-        .action-buttons {
-            display: flex;
-            gap: 10px;
-        }
-
-        .btn {
-            padding: 8px 16px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 0.95rem;
-            font-weight: 600;
-            border: none;
-            transition: all 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .excel-btn {
-            background-color: var(--accent-green);
-            color: white;
-        }
-
-        .excel-btn:hover {
-            background-color: #5ba334;
-        }
-
-        .clear-btn {
-            background-color: #ef4444;
-            color: white;
-        }
-
-        .clear-btn:hover {
-            background-color: #dc2626;
-        }
-
-        .no-data {
-            text-align: center;
-            color: var(--text-light);
-            padding: 40px 0;
-            background: white;
-            border-radius: 12px;
-            border: 1px dashed var(--border);
-        }
-
-        .response-card {
-            background: white;
-            border-right: 5px solid var(--primary);
-            padding: 22px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
-            border-top: 1px solid var(--border);
-            border-left: 1px solid var(--border);
-            border-bottom: 1px solid var(--border);
-        }
-
-        /* החלפת צבע בורדר לסירוגין בשביל עניין בעיצוב */
-        .response-card:nth-child(even) {
-            border-right-color: var(--accent-orange);
-        }
-
-        .response-meta {
-            font-size: 0.9rem;
-            color: var(--text-light);
-            border-bottom: 1px solid #edf2f7;
-            padding-bottom: 10px;
-            margin-bottom: 15px;
-            display: flex;
-            justify-content: space-between;
-            font-weight: 600;
-        }
-
-        .meta-location {
-            color: var(--primary);
-        }
-
-        .result-item {
-            margin-bottom: 14px;
-        }
-
-        .result-question {
-            font-weight: 700;
-            font-size: 0.95rem;
-            color: var(--text-light);
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .result-answer {
-            color: var(--text);
-            margin-top: 3px;
-            padding-right: 5px;
-            white-space: pre-line;
-        }
+        .results-actions { display: flex; gap: 10px; margin-bottom: 20px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        .btn { padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.95rem; font-weight: 600; border: none; display: inline-flex; align-items: center; gap: 6px; }
+        .excel-btn { background-color: var(--accent-green); color: white; }
+        .excel-btn:hover { background-color: #5ba334; }
         
-        .badge {
-            background: #e2ecf5;
-            color: var(--primary);
-            padding: 2px 8px;
-            border-radius: 12px;
-            font-size: 0.85rem;
-            font-weight: 700;
-        }
+        .no-data { text-align: center; color: var(--text-light); padding: 40px 0; background: white; border-radius: 12px; border: 1px dashed var(--border); }
+        .response-card { background: white; border-right: 5px solid var(--primary); padding: 22px; border-radius: 8px; margin-bottom: 20px; border-top: 1px solid var(--border); border-left: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        .response-card:nth-child(even) { border-right-color: var(--accent-orange); }
+        .response-meta { font-size: 0.9rem; color: var(--text-light); border-bottom: 1px solid #edf2f7; padding-bottom: 10px; margin-bottom: 15px; display: flex; justify-content: space-between; font-weight: 600; }
+        .meta-location { color: var(--primary); }
+        .result-item { margin-bottom: 14px; }
+        .result-question { font-weight: 700; font-size: 0.95rem; color: var(--text-light); }
+        .result-answer { color: var(--text); margin-top: 3px; padding-right: 5px; white-space: pre-line; }
+        .badge { background: #e2ecf5; color: var(--primary); padding: 2px 8px; border-radius: 12px; font-size: 0.85rem; font-weight: 700; }
     </style>
+
+    <!-- טעינת ספריות Firebase משרת עולמי חיצוני (CDN) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+  
+        const firebaseConfig = {
+            apiKey: "AIzaSyCvNk3dREjS2coOapXyI-3ckQq_zb5qYAI",
+            authDomain: "urban95-15fb5.firebaseapp.com",
+            projectId: "urban95-15fb5",
+            storageBucket: "urban95-15fb5.firebasestorage.app",
+            messagingSenderId: "1027804230506",
+            appId: "1:1027804230506:web:67a21d731d5a1c9d7c2b13"
+        };
+
+        // אתחול מערכות גוגל בענן
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // משתנה גלובלי זמני לשמירת המידע לצורך ייצוא לאקסל
+        window.allResponsesForExcel = [];
+
+        // פונקציית שליחת הטופס ל-Firebase
+        window.handleSubmit = async function(event) {
+            event.preventDefault();
+            
+            const surveyData = {
+                timestamp: Date.now(),
+                date: new Date().toLocaleString('he-IL'),
+                location: document.getElementById('location').value,
+                accessibility: document.getElementById('accessibility').value,
+                safetyHazards: document.getElementById('safetyHazards').value || 'לא צוין',
+                sensoryExperience: document.getElementById('sensoryExperience').value || 'לא צוין',
+                shadingRest: document.getElementById('shadingRest').value || 'לא צוין',
+                suggestions: document.getElementById('suggestions').value || 'לא צוין'
+            };
+
+            try {
+                // כתיבה ישירה לאוסף ב-Firebase בענן
+                await addDoc(collection(db, "survey_responses"), surveyData);
+                document.getElementById('surveyForm').reset();
+                alert('התובנות נשלחו והתעדכנו בענן בהצלחה!');
+                
+                const resultsTabBtn = document.querySelectorAll('.tab-btn')[1];
+                resultsTabBtn.click();
+            } catch (error) {
+                console.error("Error adding document: ", error);
+                alert('שגיאה בשמירת הנתונים. ודאי שיש חיבור אינטרנט תקין.');
+            }
+        }
+
+        // האזנה בזמן אמת (Realtime) לשינויים בבסיס הנתונים
+        const q = query(collection(db, "survey_responses"), orderBy("timestamp", "desc"));
+        onSnapshot(q, (querySnapshot) => {
+            const container = document.getElementById('resultsContainer');
+            window.allResponsesForExcel = [];
+            
+            if (querySnapshot.empty) {
+                container.innerHTML = '<p class="no-data">עדיין לא נאספו נתונים בסיור.</p>';
+                return;
+            }
+
+            let html = '';
+            querySnapshot.forEach((doc) => {
+                const res = doc.data();
+                window.allResponsesForExcel.push(res); // שמירה לאקסל
+
+                html += `
+                    <div class="response-card">
+                        <div class="response-meta">
+                            <span class="meta-location">📍 ${escapeHtml(res.location)}</span>
+                            <span>🕒 ${res.date}</span>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-question">ציון נגישות עגלות: <span class="badge">${res.accessibility}/5</span></div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-question">מפגעי בטיחות ומכשולים:</div>
+                            <div class="result-answer">${escapeHtml(res.safetyHazards)}</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-question">חוויה חושית והזדמנויות משחק:</div>
+                            <div class="result-answer">${escapeHtml(res.sensoryExperience)}</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-question">צל, ישיבה ומנוחה:</div>
+                            <div class="result-answer">${escapeHtml(res.shadingRest)}</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-question" style="color: var(--accent-orange)">הצעת זהב לשיפור מיידי:</div>
+                            <div class="result-answer" style="font-weight: 500;"><em>${escapeHtml(res.suggestions)}</em></div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        });
+    </script>
 </head>
 <body>
 
 <div class="container">
     <header>
-        <!-- הלוגו של גני תקווה מתוך תיקיית הפרויקט -->
         <img src="לוגו.png" class="logo-placeholder" alt="לוגו גני תקווה">
-        
         <h1>שיפור המרחב העירוני לגילאי 0-3</h1>
         <p class="subtitle">איסוף תובנות והערות בזמן סיור במרחב הציבורי</p>
     </header>
 
-    <!-- טאבים למעבר -->
     <div class="nav-tabs">
         <button class="tab-btn active" onclick="switchView('form-view')">מילוי שאלון סיור</button>
         <button class="tab-btn" onclick="switchView('results-view')">צפייה בתוצאות ושמירה</button>
@@ -324,17 +182,15 @@
 
     <!-- חלק א': הטופס -->
     <section id="form-view" class="view-section active">
-        <form id="surveyForm" onsubmit="handleSubmit(event)">
+        <form id="surveyForm" onsubmit="window.handleSubmit(event)">
             <div class="card">
                 <div class="form-group">
                     <label for="location">מיקום מדויק במרחב</label>
-                    <span class="help-text">ציין רחוב, שם גינה או נקודת ציון ספציפית בסיור.</span>
                     <input type="text" id="location" required placeholder="למשל: מרכז הבמה, גינת התקוות, ליד הנדנדות">
                 </div>
 
                 <div class="form-group">
                     <label>נגישות לעגלות (מחזה ושטח)</label>
-                    <span class="help-text">עד כמה המרחב הנוכחי עביר ונוח לתנועה עם עגלת תינוק או תאומים?</span>
                     <select id="accessibility">
                         <option value="5">5 - נגיש לחלוטין וחלק</option>
                         <option value="4">4 - נגיש, עם מהמורות קלות</option>
@@ -348,25 +204,22 @@
             <div class="card">
                 <div class="form-group">
                     <label for="safetyHazards">מפגעי בטיחות ומכשולים (מבט מגובה 50 ס"מ)</label>
-                    <span class="help-text">האם יש אלמנטים בגובה העיניים של פעוט או זוחל שמסכנים אותו? (למשל: צמחייה דוקרנית, פתחים בגדר, ריצוף שבור, בדלי סיגריות).</span>
+                    <span class="help-text">האם יש אלמנטים בגובה העיניים של פעוט או זוחל שמסכנים אותו?</span>
                     <textarea id="safetyHazards" placeholder="פרט את המפגעים או המכשולים שזיהית בשטח..."></textarea>
                 </div>
 
                 <div class="form-group">
                     <label for="sensoryExperience">חוויה חושית והזדמנויות משחק</label>
-                    <span class="help-text">מה הילד רואה, שומע או יכול לגעת בו כאן? האם יש גירויים מותאמים (מרקמים, צבעים, טבע עירוני) או מפגעי רעש וזיהום?</span>
                     <textarea id="sensoryExperience" placeholder="תאר את החוויה החושית במקום..."></textarea>
                 </div>
 
                 <div class="form-group">
                     <label for="shadingRest">צל, מקומות ישיבה ומנוחה</label>
-                    <span class="help-text">האם יש מקום מוצל מספק להורה ולילד? מקום בטוח ונקי להניח שמיכה לזחילה? מקום נוח להנקה/האכלה?</span>
                     <textarea id="shadingRest" placeholder="האם יש פתרונות צל וישיבה נאותים?"></textarea>
                 </div>
 
                 <div class="form-group">
                     <label for="suggestions">הצעת זהב לשיפור מיידי</label>
-                    <span class="help-text">אם היית יכול לשנות דבר אחד קטן בנקודה זו כדי להפוך אותה למזמינה ובטוחה עבור גילאי 0-3, מה זה היה?</span>
                     <textarea id="suggestions" placeholder="רעיון או הצעה קונקרטית לשיפור..."></textarea>
                 </div>
             </div>
@@ -380,166 +233,47 @@
         <div class="results-actions">
             <h2>תובנות שנאספו מהשטח</h2>
             <div class="action-buttons">
-                <button class="btn excel-btn" onclick="exportToCSV()">📊 ייצוא לאקסל (CSV)</button>
-                <button class="btn clear-btn" onclick="clearAllData()">🗑️ איפוס נתונים</button>
+                <button class="btn excel-btn" onclick="exportToCSV()">📊 ייצוא מרכזי לאקסל (CSV)</button>
             </div>
         </div>
         <div id="resultsContainer">
-            <!-- התוצאות יוזרקו לכאן -->
+            <p class="no-data">מתחבר לבסיס הנתונים בענן...</p>
         </div>
     </section>
 </div>
 
 <script>
-    // מעבר בין הלשוניות
     function switchView(viewId) {
-        document.querySelectorAll('.view-section').forEach(section => {
-            section.classList.remove('active');
-        });
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.classList.remove('active');
-        });
-
+        document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         document.getElementById(viewId).classList.add('active');
         event.currentTarget.classList.add('active');
-
-        if (viewId === 'results-view') {
-            renderResults();
-        }
     }
 
-    // שמירת הטופס
-    function handleSubmit(event) {
-        event.preventDefault();
-
-        const surveyData = {
-            id: Date.now(),
-            date: new Date().toLocaleString('he-IL'),
-            location: document.getElementById('location').value,
-            accessibility: document.getElementById('accessibility').value,
-            safetyHazards: document.getElementById('safetyHazards').value || 'לא צוין',
-            sensoryExperience: document.getElementById('sensoryExperience').value || 'לא צוין',
-            shadingRest: document.getElementById('shadingRest').value || 'לא צוין',
-            suggestions: document.getElementById('suggestions').value || 'לא צוין'
-        };
-
-        const existingResponses = JSON.parse(localStorage.getItem('survey_responses')) || [];
-        existingResponses.unshift(surveyData);
-        localStorage.setItem('survey_responses', JSON.stringify(existingResponses));
-
-        document.getElementById('surveyForm').reset();
-        alert('התובנות נשמרו בהצלחה בזיכרון המקומי!');
-        
-        // מעבר אוטומטי לתוצאות
-        const resultsTabBtn = document.querySelectorAll('.tab-btn')[1];
-        resultsTabBtn.click();
-    }
-
-    // הצגת התוצאות
-    function renderResults() {
-        const container = document.getElementById('resultsContainer');
-        const responses = JSON.parse(localStorage.getItem('survey_responses')) || [];
-
-        if (responses.length === 0) {
-            container.innerHTML = '<p class="no-data">עדיין לא נאספו נתונים בסיור. מלא את הטופס בלשונית הראשונה כדי להתחיל.</p>';
-            return;
-        }
-
-        let html = '';
-        responses.forEach(res => {
-            html += `
-                <div class="response-card">
-                    <div class="response-meta">
-                        <span class="meta-location">📍 ${escapeHtml(res.location)}</span>
-                        <span>🕒 ${res.date}</span>
-                    </div>
-                    <div class="result-item">
-                        <div class="result-question">ציון נגישות עגלות: <span class="badge">${res.accessibility}/5</span></div>
-                    </div>
-                    <div class="result-item">
-                        <div class="result-question">מפגעי בטיחות ומכשולים:</div>
-                        <div class="result-answer">${escapeHtml(res.safetyHazards)}</div>
-                    </div>
-                    <div class="result-item">
-                        <div class="result-question">חוויה חושית והזדמנויות משחק:</div>
-                        <div class="result-answer">${escapeHtml(res.sensoryExperience)}</div>
-                    </div>
-                    <div class="result-item">
-                        <div class="result-question">צל, ישיבה ומנוחה:</div>
-                        <div class="result-answer">${escapeHtml(res.shadingRest)}</div>
-                    </div>
-                    <div class="result-item">
-                        <div class="result-question" style="color: var(--accent-orange)">הצעת זהב לשיפור מיידי:</div>
-                        <div class="result-answer" style="font-weight: 500;"><em>${escapeHtml(res.suggestions)}</em></div>
-                    </div>
-                </div>
-            `;
-        });
-
-        container.innerHTML = html;
-    }
-
-    // פונקציית ייצוא חכמה ל-CSV (מותאם לעברית ואקסל)
     function exportToCSV() {
-        const responses = JSON.parse(localStorage.getItem('survey_responses')) || [];
-        
-        if (responses.length === 0) {
-            alert('אין נתונים לייצוא כרגע.');
-            return;
-        }
+        const responses = window.allResponsesForExcel || [];
+        if (responses.length === 0) { alert('אין נתונים לייצוא כרגע.'); return; }
 
-        // הגדרת הכותרות לעמודות
         const headers = ['תאריך ושעה', 'מיקום', 'מדד נגישות עגלות', 'מפגעי בטיחות ומכשולים', 'חוויה חושית ומשחק', 'צל ומנוחה', 'הצעות לשיפור'];
-        
-        // יצירת השורות
-        const rows = responses.map(res => [
-            res.date,
-            res.location,
-            res.accessibility,
-            res.safetyHazards,
-            res.sensoryExperience,
-            res.shadingRest,
-            res.suggestions
-        ]);
-
-        // שילוב למחרוזת CSV אחת עם מרכאות כפולות כדי למנוע שבירת שורות מטקסט חופשי
         let csvContent = headers.map(h => `"${h}"`).join(",") + "\n";
         
-        rows.forEach(row => {
-            let rowStr = row.map(val => {
-                // מנקה מרכאות פנימיות בטקסט כדי שלא ישברו את המבנה
-                let cleanVal = String(val).replace(/"/g, '""');
-                return `"${cleanVal}"`;
-            }).join(",");
-            csvContent += rowStr + "\n";
+        responses.forEach(res => {
+            const row = [res.date, res.location, res.accessibility, res.safetyHazards, res.sensoryExperience, res.shadingRest, res.suggestions];
+            csvContent += row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",") + "\n";
         });
 
-        // הוספת BOM (Byte Order Mark) בתחילת הקובץ - קריטי כדי שאקסל יזהה את העברית כ-UTF-8 מיד בפתיחה
-        const BOM = "\uFEFF";
-        const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
-        
-        // הורדת הקובץ למחשב
+        const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
         const link = document.createElement("a");
-        if (link.download !== undefined) {
-            const url = URL.createObjectURL(blob);
-            link.setAttribute("href", url);
-            link.setAttribute("download", `סיור_מרחב_0-3_גני_תקווה_${new Date().toISOString().slice(0,10)}.csv`);
-            link.style.visibility = 'hidden';
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        }
+        link.setAttribute("href", URL.createObjectURL(blob));
+        link.setAttribute("download", `סיור_ריכוז_נתונים_${new Date().toISOString().slice(0,10)}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
     }
 
     function escapeHtml(str) {
+        if (!str) return '';
         return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
-    }
-
-    function clearAllData() {
-        if (confirm('האם למחוק את כל הנתונים שנאספו בסיור עד כה? הפעולה אינה הפיכה!')) {
-            localStorage.removeItem('survey_responses');
-            renderResults();
-        }
     }
 </script>
 
