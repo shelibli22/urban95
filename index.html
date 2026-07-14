@@ -34,6 +34,20 @@
         h1 { color: var(--primary); font-size: 1.7rem; margin-bottom: 6px; font-weight: 800; }
         .subtitle { color: var(--text-light); font-size: 0.95rem; font-weight: 500; }
 
+        .intro-callout {
+            background: linear-gradient(135deg, rgba(0, 167, 188, 0.08), rgba(242, 141, 34, 0.08));
+            border: 1px solid rgba(0, 167, 188, 0.2);
+            border-radius: 12px;
+            padding: 18px 20px;
+            margin: 0 0 24px;
+            text-align: center;
+            color: var(--primary);
+            font-size: 1.05rem;
+            font-style: italic;
+            line-height: 1.8;
+            box-shadow: 0 2px 8px rgba(0, 47, 126, 0.04);
+        }
+
         .nav-tabs { display: flex; gap: 10px; margin-bottom: 25px; background: #e2ecf5; padding: 5px; border-radius: 8px; }
         .tab-btn { flex: 1; background: none; border: none; padding: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; color: var(--primary); border-radius: 6px; text-align: center; }
         .tab-btn.active { background-color: var(--primary); color: white; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
@@ -41,12 +55,16 @@
         .view-section.active { display: block; }
 
         .card { background: var(--card-bg); padding: 25px; border-radius: 12px; box-shadow: 0 4px 8px rgba(0, 47, 126, 0.02); border: 1px solid var(--border); margin-bottom: 20px; }
+        .card-title { color: var(--primary); font-size: 1.1rem; font-weight: 800; margin-bottom: 16px; }
         .form-group { margin-bottom: 22px; }
         label { display: block; font-weight: 700; margin-bottom: 6px; color: var(--primary); font-size: 1.05rem; }
         .help-text { font-size: 0.85rem; color: var(--text-light); margin-bottom: 10px; display: block; }
         input[type="text"], textarea, select { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; background-color: #fcfdfe; color: var(--text); }
         input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent-cyan); box-shadow: 0 0 0 3px rgba(0, 165, 188, 0.15); }
         textarea { resize: vertical; min-height: 110px; }
+        .radio-group { display: flex; gap: 12px; flex-wrap: wrap; }
+        .radio-option { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 999px; background: #f8fbfd; font-weight: 600; color: var(--text); }
+        .radio-option input { margin: 0; }
 
         button.submit-btn { width: 100%; background-color: var(--primary); color: white; border: none; padding: 15px; font-size: 1.15rem; font-weight: 700; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 6px rgba(0, 47, 8c, 0.15); }
         button.submit-btn:hover { background-color: var(--primary-hover); }
@@ -65,7 +83,27 @@
         .result-question { font-weight: 700; font-size: 0.95rem; color: var(--text-light); }
         .result-answer { color: var(--text); margin-top: 3px; padding-right: 5px; white-space: pre-line; }
         .badge { background: #e2ecf5; color: var(--primary); padding: 2px 8px; border-radius: 12px; font-size: 0.85rem; font-weight: 700; }
+
+        .dashboard-shell { display: flex; flex-direction: column; gap: 20px; }
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+        .metric-card { background: linear-gradient(135deg, var(--primary), #005fa4); color: white; padding: 20px; border-radius: 14px; box-shadow: 0 8px 20px rgba(0, 71, 126, 0.15); }
+        .metric-label { font-size: 0.95rem; opacity: 0.9; margin-bottom: 10px; }
+        .metric-value { font-size: 2rem; font-weight: 800; }
+        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; align-items: start; }
+        .dashboard-card { padding: 20px; min-height: 320px; }
+        .dashboard-card h3 { color: var(--primary); margin-bottom: 12px; font-size: 1rem; font-weight: 800; text-align: center; }
+        .chart-canvas-wrap { position: relative; height: 240px; }
+        .dashboard-empty { background: white; border: 1px dashed var(--border); border-radius: 12px; padding: 32px; text-align: center; color: var(--text-light); }
+        .locations-list { display: grid; gap: 10px; margin-top: 18px; }
+        .location-pill { background: #f7fbfd; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; color: var(--text); font-weight: 600; }
+
+        @media (max-width: 768px) {
+            .nav-tabs { flex-direction: column; }
+            .charts-grid { grid-template-columns: 1fr; }
+        }
     </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
 
     <!-- טעינת ספריות Firebase משרת עולמי חיצוני (CDN) -->
     <script type="module">
@@ -85,9 +123,228 @@
         // אתחול מערכות גוגל בענן
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
+        Chart.register(ChartDataLabels);
 
         // משתנה גלובלי זמני לשמירת המידע לצורך ייצוא לאקסל
         window.allResponsesForExcel = [];
+        window.dashboardCharts = {};
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function destroyDashboardCharts() {
+            Object.values(window.dashboardCharts || {}).forEach((chart) => chart?.destroy());
+            window.dashboardCharts = {};
+        }
+
+        function createDashboardChart(canvasId, type, labels, data, colors) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            if (window.dashboardCharts[canvasId]) {
+                window.dashboardCharts[canvasId].destroy();
+            }
+
+            window.dashboardCharts[canvasId] = new Chart(canvas, {
+                type,
+                data: {
+                    labels,
+                    datasets: [{
+                        data,
+                        backgroundColor: colors,
+                        borderColor: ['#ffffff', '#ffffff', '#ffffff', '#ffffff'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#1a2530',
+                                font: { family: 'system-ui', size: 12 }
+                            }
+                        },
+                        datalabels: {
+                            color: type === 'bar' ? '#1a2530' : '#ffffff',
+                            font: {
+                                weight: 'bold',
+                                size: type === 'bar' ? 12 : 13
+                            },
+                            formatter: (value, context) => {
+                                const label = context.chart.data.labels?.[context.dataIndex] || '';
+                                return value > 0 ? `${label}\n${value}` : '';
+                            },
+                            anchor: type === 'bar' ? 'end' : 'center',
+                            align: type === 'bar' ? 'top' : 'center',
+                            clamp: true,
+                            textShadowBlur: 0
+                        }
+                    },
+                    scales: type === 'bar' ? { y: { beginAtZero: true, ticks: { color: '#62768a' } }, x: { ticks: { color: '#62768a' } } } : {}
+                }
+            });
+        }
+
+        function renderDashboard(responses) {
+            const container = document.getElementById('dashboardContent');
+            if (!container) return;
+
+            destroyDashboardCharts();
+
+            if (!responses || responses.length === 0) {
+                container.innerHTML = `
+                    <div class="dashboard-empty">
+                        <h3>ממתין לנתונים...</h3>
+                        <p>הדשבורד יופיע כאן ברגע שיתקבלו תשובות ראשונות מהסיור.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const counts = {
+                strollerAccessibility: { yes: 0, no: 0 },
+                barriers: { yes: 0, no: 0 },
+                restingSpace: { yes: 0, no: 0 },
+                playOpportunities: { yes: 0, no: 0 },
+                activeChildSpace: { yes: 0, no: 0 },
+                parentFacilities: { yes: 0, no: 0 },
+                parentChildInteraction: { yes: 0, no: 0 },
+                shade: { yes: 0, no: 0, partial: 0 },
+                socialMeeting: { yes: 0, no: 0 }
+            };
+
+            responses.forEach((item) => {
+                const addYesNo = (field) => {
+                    const value = String(item[field] || '').trim();
+                    if (value === 'כן') counts[field].yes += 1;
+                    if (value === 'לא') counts[field].no += 1;
+                };
+
+                addYesNo('strollerAccessibility');
+                addYesNo('barriers');
+                addYesNo('restingSpace');
+                addYesNo('playOpportunities');
+                addYesNo('activeChildSpace');
+                addYesNo('parentFacilities');
+                addYesNo('parentChildInteraction');
+                addYesNo('socialMeeting');
+
+                const shadeValue = String(item.shade || '').trim();
+                if (shadeValue === 'כן') counts.shade.yes += 1;
+                if (shadeValue === 'לא') counts.shade.no += 1;
+                if (shadeValue === 'חלקית') counts.shade.partial += 1;
+            });
+
+            const strollerYes = counts.strollerAccessibility.yes;
+            const strollerNo = counts.strollerAccessibility.no;
+            const barriersYes = counts.barriers.yes;
+            const barriersNo = counts.barriers.no;
+            const restingYes = counts.restingSpace.yes;
+            const restingNo = counts.restingSpace.no;
+            const playYes = counts.playOpportunities.yes;
+            const playNo = counts.playOpportunities.no;
+            const activeYes = counts.activeChildSpace.yes;
+            const activeNo = counts.activeChildSpace.no;
+            const parentFacilitiesYes = counts.parentFacilities.yes;
+            const parentFacilitiesNo = counts.parentFacilities.no;
+            const interactionYes = counts.parentChildInteraction.yes;
+            const interactionNo = counts.parentChildInteraction.no;
+            const shadeYes = counts.shade.yes;
+            const shadeNo = counts.shade.no;
+            const shadePartial = counts.shade.partial;
+            const socialYes = counts.socialMeeting.yes;
+            const socialNo = counts.socialMeeting.no;
+
+            container.innerHTML = `
+                <div class="card">
+                    <h3 class="card-title">המקומות שסקרו</h3>
+                    <div class="locations-list">
+                        ${responses.map((item) => `<div class="location-pill">${escapeHtml(item.location || 'לא צוין')}</div>`).join('')}
+                    </div>
+                </div>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">סה"כ מיקומים שנסקרו</div>
+                        <div class="metric-value">${responses.length}</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">מקומות נגישים לעגלה</div>
+                        <div class="metric-value">${strollerYes}</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">מפגעי בטיחות שדווחו</div>
+                        <div class="metric-value">${barriersYes}</div>
+                    </div>
+                </div>
+                <div class="charts-grid">
+                    <div class="card dashboard-card">
+                        <h3>נגישות עגלות</h3>
+                        <div class="chart-canvas-wrap"><canvas id="chartStroller"></canvas></div>
+                    </div>
+                    <div class="card dashboard-card">
+                        <h3>נוכחות מכשולים</h3>
+                        <div class="chart-canvas-wrap"><canvas id="chartBarriers"></canvas></div>
+                    </div>
+                    <div class="card dashboard-card">
+                        <h3>מקום לעצירה ומנוחה</h3>
+                        <div class="chart-canvas-wrap"><canvas id="chartResting"></canvas></div>
+                    </div>
+                    <div class="card dashboard-card">
+                        <h3>אפשרות למשחק וסקרנות</h3>
+                        <div class="chart-canvas-wrap"><canvas id="chartPlay"></canvas></div>
+                    </div>
+                    <div class="card dashboard-card">
+                        <h3>ילד פעיל במרחב</h3>
+                        <div class="chart-canvas-wrap"><canvas id="chartActive"></canvas></div>
+                    </div>
+                    <div class="card dashboard-card">
+                        <h3>מתקנים להורה</h3>
+                        <div class="chart-canvas-wrap"><canvas id="chartParentFacilities"></canvas></div>
+                    </div>
+                    <div class="card dashboard-card">
+                        <h3>אינטראקציית הורה-ילד</h3>
+                        <div class="chart-canvas-wrap"><canvas id="chartInteraction"></canvas></div>
+                    </div>
+                    <div class="card dashboard-card">
+                        <h3>מצב הצל במקום</h3>
+                        <div class="chart-canvas-wrap"><canvas id="chartShade"></canvas></div>
+                    </div>
+                    <div class="card dashboard-card">
+                        <h3>עידוד מפגש חברתי</h3>
+                        <div class="chart-canvas-wrap"><canvas id="chartSocial"></canvas></div>
+                    </div>
+                </div>
+            `;
+
+            requestAnimationFrame(() => {
+                createDashboardChart('chartStroller', 'doughnut', ['כן', 'לא'], [strollerYes, strollerNo], ['#00477e', '#f28d22']);
+                createDashboardChart('chartBarriers', 'doughnut', ['כן', 'לא'], [barriersYes, barriersNo], ['#6ebb44', '#f28d22']);
+                createDashboardChart('chartResting', 'doughnut', ['כן', 'לא'], [restingYes, restingNo], ['#00477e', '#f28d22']);
+                createDashboardChart('chartPlay', 'doughnut', ['כן', 'לא'], [playYes, playNo], ['#00a5bc', '#f28d22']);
+                createDashboardChart('chartActive', 'doughnut', ['כן', 'לא'], [activeYes, activeNo], ['#00477e', '#f28d22']);
+                createDashboardChart('chartParentFacilities', 'doughnut', ['כן', 'לא'], [parentFacilitiesYes, parentFacilitiesNo], ['#6ebb44', '#f28d22']);
+                createDashboardChart('chartInteraction', 'doughnut', ['כן', 'לא'], [interactionYes, interactionNo], ['#00a5bc', '#f28d22']);
+                createDashboardChart('chartShade', 'bar', ['כן', 'לא', 'חלקית'], [shadeYes, shadeNo, shadePartial], ['#00477e', '#f28d22', '#00a5bc']);
+                createDashboardChart('chartSocial', 'doughnut', ['כן', 'לא'], [socialYes, socialNo], ['#00477e', '#f28d22']);
+            });
+        }
+
+        function renderAnswer(value, type = 'text') {
+            const normalized = String(value || '').trim();
+            if (type === 'boolean') {
+                return normalized ? `<span class="badge">${escapeHtml(normalized)}</span>` : '<span class="badge">לא צוין</span>';
+            }
+            return escapeHtml(normalized || 'לא צוין');
+        }
 
         // פונקציית שליחת הטופס ל-Firebase
         window.handleSubmit = async function(event) {
@@ -96,19 +353,30 @@
             const surveyData = {
                 timestamp: Date.now(),
                 date: new Date().toLocaleString('he-IL'),
-                location: document.getElementById('location').value,
-                accessibility: document.getElementById('accessibility').value,
-                safetyHazards: document.getElementById('safetyHazards').value || 'לא צוין',
-                sensoryExperience: document.getElementById('sensoryExperience').value || 'לא צוין',
-                shadingRest: document.getElementById('shadingRest').value || 'לא צוין',
-                suggestions: document.getElementById('suggestions').value || 'לא צוין'
+                location: document.getElementById('location').value.trim(),
+                strollerAccessibility: document.querySelector('input[name="strollerAccessibility"]:checked')?.value || 'לא צוין',
+                barriers: document.querySelector('input[name="barriers"]:checked')?.value || 'לא צוין',
+                barriersDetails: document.getElementById('barriersDetails').value.trim() || 'לא צוין',
+                restingSpace: document.querySelector('input[name="restingSpace"]:checked')?.value || 'לא צוין',
+                restingSpaceDetails: document.getElementById('restingSpaceDetails').value.trim() || 'לא צוין',
+                height95View: document.getElementById('height95View').value.trim() || 'לא צוין',
+                playOpportunities: document.querySelector('input[name="playOpportunities"]:checked')?.value || 'לא צוין',
+                playOpportunitiesDetails: document.getElementById('playOpportunitiesDetails').value.trim() || 'לא צוין',
+                activeChildSpace: document.querySelector('input[name="activeChildSpace"]:checked')?.value || 'לא צוין',
+                parentFacilities: document.querySelector('input[name="parentFacilities"]:checked')?.value || 'לא צוין',
+                parentFacilitiesDetails: document.getElementById('parentFacilitiesDetails').value.trim() || 'לא צוין',
+                parentChildInteraction: document.querySelector('input[name="parentChildInteraction"]:checked')?.value || 'לא צוין',
+                shade: document.getElementById('shade').value || 'לא צוין',
+                socialMeeting: document.querySelector('input[name="socialMeeting"]:checked')?.value || 'לא צוין',
+                magicMoment: document.getElementById('magicMoment').value.trim() || 'לא צוין',
+                learningAdditions: document.getElementById('learningAdditions').value.trim() || 'לא צוין'
             };
 
             try {
                 // כתיבה ישירה לאוסף ב-Firebase בענן
                 await addDoc(collection(db, "survey_responses"), surveyData);
                 document.getElementById('surveyForm').reset();
-                alert('התובנות נשלחו והתעדכנו בענן בהצלחה!');
+                alert('טופס נשלח בהצלחה!');
                 
                 const resultsTabBtn = document.querySelectorAll('.tab-btn')[1];
                 resultsTabBtn.click();
@@ -122,47 +390,92 @@
         const q = query(collection(db, "survey_responses"), orderBy("timestamp", "desc"));
         onSnapshot(q, (querySnapshot) => {
             const container = document.getElementById('resultsContainer');
-            window.allResponsesForExcel = [];
+            const responses = querySnapshot.docs.map((doc) => doc.data());
+            window.allResponsesForExcel = responses;
             
             if (querySnapshot.empty) {
                 container.innerHTML = '<p class="no-data">עדיין לא נאספו נתונים בסיור.</p>';
+                renderDashboard([]);
                 return;
             }
 
             let html = '';
-            querySnapshot.forEach((doc) => {
-                const res = doc.data();
-                window.allResponsesForExcel.push(res); // שמירה לאקסל
-
+            responses.forEach((res) => {
                 html += `
                     <div class="response-card">
                         <div class="response-meta">
-                            <span class="meta-location">📍 ${escapeHtml(res.location)}</span>
-                            <span>🕒 ${res.date}</span>
+                            <span class="meta-location">📍 ${escapeHtml(res.location || 'לא צוין')}</span>
+                            <span>🕒 ${escapeHtml(res.date || 'לא צוין')}</span>
                         </div>
                         <div class="result-item">
-                            <div class="result-question">ציון נגישות עגלות: <span class="badge">${res.accessibility}/5</span></div>
+                            <div class="result-question">האם עגלה יכולה לעבור בנוחות?</div>
+                            <div class="result-answer">${renderAnswer(res.strollerAccessibility, 'boolean')}</div>
                         </div>
                         <div class="result-item">
-                            <div class="result-question">מפגעי בטיחות ומכשולים:</div>
-                            <div class="result-answer">${escapeHtml(res.safetyHazards)}</div>
+                            <div class="result-question">האם יש מכשולים בדרך?</div>
+                            <div class="result-answer">${renderAnswer(res.barriers, 'boolean')}</div>
                         </div>
                         <div class="result-item">
-                            <div class="result-question">חוויה חושית והזדמנויות משחק:</div>
-                            <div class="result-answer">${escapeHtml(res.sensoryExperience)}</div>
+                            <div class="result-question">אם כן, פרטו:</div>
+                            <div class="result-answer">${renderAnswer(res.barriersDetails)}</div>
                         </div>
                         <div class="result-item">
-                            <div class="result-question">צל, ישיבה ומנוחה:</div>
-                            <div class="result-answer">${escapeHtml(res.shadingRest)}</div>
+                            <div class="result-question">האם יש מקום לעצירה ומנוחה?</div>
+                            <div class="result-answer">${renderAnswer(res.restingSpace, 'boolean')}</div>
                         </div>
                         <div class="result-item">
-                            <div class="result-question" style="color: var(--accent-orange)">הצעת זהב לשיפור מיידי:</div>
-                            <div class="result-answer" style="font-weight: 500;"><em>${escapeHtml(res.suggestions)}</em></div>
+                            <div class="result-question">אם כן, פרטו:</div>
+                            <div class="result-answer">${renderAnswer(res.restingSpaceDetails)}</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-question">מה ילד בגובה 95 ס"מ רואה?</div>
+                            <div class="result-answer">${renderAnswer(res.height95View)}</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-question">האם יש אפשרות למשחק, דמיון, תנועה וסקרנות?</div>
+                            <div class="result-answer">${renderAnswer(res.playOpportunities, 'boolean')}</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-question">אם כן, פרטו:</div>
+                            <div class="result-answer">${renderAnswer(res.playOpportunitiesDetails)}</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-question">האם המקום מאפשר לילד להיות פעיל ולא רק "לעבור בו"?</div>
+                            <div class="result-answer">${renderAnswer(res.activeChildSpace, 'boolean')}</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-question">האם יש אפשרות לשבת, להניק, להחליף חיתול?</div>
+                            <div class="result-answer">${renderAnswer(res.parentFacilities, 'boolean')}</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-question">אם כן, פרטו:</div>
+                            <div class="result-answer">${renderAnswer(res.parentFacilitiesDetails)}</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-question">האם המקום מאפשר קשר ואינטראקציה בין ההורה לילד?</div>
+                            <div class="result-answer">${renderAnswer(res.parentChildInteraction, 'boolean')}</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-question">האם יש צל במקום?</div>
+                            <div class="result-answer">${renderAnswer(res.shade)}</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-question">האם המקום מעודד מפגש בין ילדים ומשפחות?</div>
+                            <div class="result-answer">${renderAnswer(res.socialMeeting, 'boolean')}</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-question">איזה "רגע קסם" יכול ילד לחוות כאן?</div>
+                            <div class="result-answer">${renderAnswer(res.magicMoment)}</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-question" style="color: var(--accent-orange)">האם ניתן להוסיף אלמנטים ליצירת הזדמנויות להתפתחות ולמידה?</div>
+                            <div class="result-answer" style="font-weight: 500;"><em>${renderAnswer(res.learningAdditions)}</em></div>
                         </div>
                     </div>
                 `;
             });
             container.innerHTML = html;
+            renderDashboard(responses);
         });
     </script>
 </head>
@@ -175,52 +488,149 @@
         <p class="subtitle">איסוף תובנות והערות בזמן סיור במרחב הציבורי</p>
     </header>
 
+    <div class="intro-callout">
+        <p>בְּהַצְלָחָה!</p>
+        <p>הִגִּיעַ הַיּוֹם</p>
+        <p>אַתָּה יוֹצֵא לִמְקוֹמוֹת נִפְלָאִים!</p>
+        <p>אָז שָׁלוֹם.</p>
+        <p>(ד"ר סוס)</p>
+    </div>
+
     <div class="nav-tabs">
         <button class="tab-btn active" onclick="switchView('form-view')">מילוי שאלון סיור</button>
         <button class="tab-btn" onclick="switchView('results-view')">צפייה בתוצאות ושמירה</button>
+        <button class="tab-btn" onclick="switchView('dashboard-view')">דשבורד סיכום</button>
     </div>
 
     <!-- חלק א': הטופס -->
     <section id="form-view" class="view-section active">
         <form id="surveyForm" onsubmit="window.handleSubmit(event)">
             <div class="card">
+                <h3 class="card-title">1. מידע כללי</h3>
                 <div class="form-group">
                     <label for="location">מיקום מדויק במרחב</label>
                     <input type="text" id="location" required placeholder="למשל: מרכז הבמה, גינת התקוות, ליד הנדנדות">
                 </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">2. תנועה והתניידות במרחב</h3>
+                <div class="form-group">
+                    <label>האם עגלה יכולה לעבור בנוחות?</label>
+                    <div class="radio-group">
+                        <label class="radio-option"><input type="radio" name="strollerAccessibility" value="כן" required> כן</label>
+                        <label class="radio-option"><input type="radio" name="strollerAccessibility" value="לא" required> לא</label>
+                    </div>
+                </div>
 
                 <div class="form-group">
-                    <label>נגישות לעגלות (מחזה ושטח)</label>
-                    <select id="accessibility">
-                        <option value="5">5 - נגיש לחלוטין וחלק</option>
-                        <option value="4">4 - נגיש, עם מהמורות קלות</option>
-                        <option value="3">3 - בינוני, דורש מאמץ מסוים</option>
-                        <option value="2">2 - קשה לתנועה (מדרגות, מדרכות צרות/חסומות)</option>
-                        <option value="1">1 - חסום או לא נגיש בכלל</option>
+                    <label>האם יש מכשולים בדרך?</label>
+                    <div class="radio-group">
+                        <label class="radio-option"><input type="radio" name="barriers" value="כן" required> כן</label>
+                        <label class="radio-option"><input type="radio" name="barriers" value="לא" required> לא</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="barriersDetails">אם כן, פרטו:</label>
+                    <textarea id="barriersDetails" placeholder="תארו את המכשולים שהבחנתם בדרך..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>האם יש מקום לעצירה ומנוחה?</label>
+                    <div class="radio-group">
+                        <label class="radio-option"><input type="radio" name="restingSpace" value="כן" required> כן</label>
+                        <label class="radio-option"><input type="radio" name="restingSpace" value="לא" required> לא</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="restingSpaceDetails">אם כן, פרטו:</label>
+                    <textarea id="restingSpaceDetails" placeholder="האם יש מקומות ישיבה, מנוחה או עצירה נוחים?"></textarea>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">3. מסתכלים בגובה 95 ס"מ</h3>
+                <div class="form-group">
+                    <label for="height95View">מה ילד בגובה 95 ס"מ רואה?</label>
+                    <textarea id="height95View" placeholder="תארו מה נראה מרמת העיניים של ילד בגובה 95 ס"מ..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>האם יש אפשרות למשחק, דמיון, תנועה וסקרנות?</label>
+                    <div class="radio-group">
+                        <label class="radio-option"><input type="radio" name="playOpportunities" value="כן" required> כן</label>
+                        <label class="radio-option"><input type="radio" name="playOpportunities" value="לא" required> לא</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="playOpportunitiesDetails">אם כן, פרטו:</label>
+                    <textarea id="playOpportunitiesDetails" placeholder="מהם האלמנטים שמעודדים משחק, דמיון ותנועה?"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>האם המקום מאפשר לילד להיות פעיל ולא רק "לעבור בו"?</label>
+                    <div class="radio-group">
+                        <label class="radio-option"><input type="radio" name="activeChildSpace" value="כן" required> כן</label>
+                        <label class="radio-option"><input type="radio" name="activeChildSpace" value="לא" required> לא</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">4. חווית ההורה/המלווה</h3>
+                <div class="form-group">
+                    <label>האם יש אפשרות לשבת, להניק, להחליף חיתול?</label>
+                    <div class="radio-group">
+                        <label class="radio-option"><input type="radio" name="parentFacilities" value="כן" required> כן</label>
+                        <label class="radio-option"><input type="radio" name="parentFacilities" value="לא" required> לא</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="parentFacilitiesDetails">אם כן, פרטו:</label>
+                    <textarea id="parentFacilitiesDetails" placeholder="האם יש מקומות ישיבה, הנקה, החלפת חיתולים?"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>האם המקום מאפשר קשר ואינטראקציה בין ההורה לילד?</label>
+                    <div class="radio-group">
+                        <label class="radio-option"><input type="radio" name="parentChildInteraction" value="כן" required> כן</label>
+                        <label class="radio-option"><input type="radio" name="parentChildInteraction" value="לא" required> לא</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="shade">האם יש צל במקום?</label>
+                    <select id="shade">
+                        <option value="">בחר...</option>
+                        <option value="כן">כן</option>
+                        <option value="לא">לא</option>
+                        <option value="חלקית">חלקית</option>
                     </select>
                 </div>
             </div>
 
             <div class="card">
+                <h3 class="card-title">5. הזדמנויות להתפתחות ולמידה</h3>
                 <div class="form-group">
-                    <label for="safetyHazards">מפגעי בטיחות ומכשולים (מבט מגובה 50 ס"מ)</label>
-                    <span class="help-text">האם יש אלמנטים בגובה העיניים של פעוט או זוחל שמסכנים אותו?</span>
-                    <textarea id="safetyHazards" placeholder="פרט את המפגעים או המכשולים שזיהית בשטח..."></textarea>
+                    <label>האם המקום מעודד מפגש בין ילדים ומשפחות?</label>
+                    <div class="radio-group">
+                        <label class="radio-option"><input type="radio" name="socialMeeting" value="כן" required> כן</label>
+                        <label class="radio-option"><input type="radio" name="socialMeeting" value="לא" required> לא</label>
+                    </div>
                 </div>
 
                 <div class="form-group">
-                    <label for="sensoryExperience">חוויה חושית והזדמנויות משחק</label>
-                    <textarea id="sensoryExperience" placeholder="תאר את החוויה החושית במקום..."></textarea>
+                    <label for="magicMoment">איזה "רגע קסם" יכול ילד לחוות כאן?</label>
+                    <textarea id="magicMoment" placeholder="תארו רגע מיוחד או קסום שניתן לחוות במקום..."></textarea>
                 </div>
 
                 <div class="form-group">
-                    <label for="shadingRest">צל, מקומות ישיבה ומנוחה</label>
-                    <textarea id="shadingRest" placeholder="האם יש פתרונות צל וישיבה נאותים?"></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label for="suggestions">הצעת זהב לשיפור מיידי</label>
-                    <textarea id="suggestions" placeholder="רעיון או הצעה קונקרטית לשיפור..."></textarea>
+                    <label for="learningAdditions">האם ניתן להוסיף אלמנטים ליצירת הזדמנויות להתפתחות ולמידה?</label>
+                    <textarea id="learningAdditions" placeholder="הצעת רעיונות להוספת אלמנטים לימודיים, משחקיים או חווייתיים..."></textarea>
                 </div>
             </div>
 
@@ -240,6 +650,24 @@
             <p class="no-data">מתחבר לבסיס הנתונים בענן...</p>
         </div>
     </section>
+
+    <!-- חלק ג': דשבורד סיכום -->
+    <section id="dashboard-view" class="view-section">
+        <div class="card dashboard-shell">
+            <div class="results-actions">
+                <h2>דשבורד סיכום</h2>
+                <div class="action-buttons">
+                    <span class="help-text">עדכון בזמן אמת מהטפסים שנשלחו</span>
+                </div>
+            </div>
+            <div id="dashboardContent">
+                <div class="dashboard-empty">
+                    <h3>ממתין לנתונים...</h3>
+                    <p>הדשבורד יופיע כאן ברגע שיתקבלו תשובות ראשונות מהסיור.</p>
+                </div>
+            </div>
+        </div>
+    </section>
 </div>
 
 <script>
@@ -254,12 +682,50 @@
         const responses = window.allResponsesForExcel || [];
         if (responses.length === 0) { alert('אין נתונים לייצוא כרגע.'); return; }
 
-        const headers = ['תאריך ושעה', 'מיקום', 'מדד נגישות עגלות', 'מפגעי בטיחות ומכשולים', 'חוויה חושית ומשחק', 'צל ומנוחה', 'הצעות לשיפור'];
+        const headers = [
+            'תאריך ושעה',
+            'מיקום מדויק במרחב',
+            'האם עגלה יכולה לעבור בנוחות?',
+            'האם יש מכשולים בדרך?',
+            'אם כן, פרטו',
+            'האם יש מקום לעצירה ומנוחה?',
+            'אם כן, פרטו',
+            'מה ילד בגובה 95 ס"מ רואה?',
+            'האם יש אפשרות למשחק, דמיון, תנועה וסקרנות?',
+            'אם כן, פרטו',
+            'האם המקום מאפשר לילד להיות פעיל ולא רק "לעבור בו"?',
+            'האם יש אפשרות לשבת, להניק, להחליף חיתול?',
+            'אם כן, פרטו',
+            'האם המקום מאפשר קשר ואינטראקציה בין ההורה לילד?',
+            'האם יש צל במקום?',
+            'האם המקום מעודד מפגש בין ילדים ומשפחות?',
+            'איזה "רגע קסם" יכול ילד לחוות כאן?',
+            'האם ניתן להוסיף אלמנטים ליצירת הזדמנויות להתפתחות ולמידה?'
+        ];
         let csvContent = headers.map(h => `"${h}"`).join(",") + "\n";
         
         responses.forEach(res => {
-            const row = [res.date, res.location, res.accessibility, res.safetyHazards, res.sensoryExperience, res.shadingRest, res.suggestions];
-            csvContent += row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",") + "\n";
+            const row = [
+                res.date,
+                res.location,
+                res.strollerAccessibility,
+                res.barriers,
+                res.barriersDetails,
+                res.restingSpace,
+                res.restingSpaceDetails,
+                res.height95View,
+                res.playOpportunities,
+                res.playOpportunitiesDetails,
+                res.activeChildSpace,
+                res.parentFacilities,
+                res.parentFacilitiesDetails,
+                res.parentChildInteraction,
+                res.shade,
+                res.socialMeeting,
+                res.magicMoment,
+                res.learningAdditions
+            ];
+            csvContent += row.map(v => `"${String(v || 'לא צוין').replace(/"/g, '""')}"`).join(",") + "\n";
         });
 
         const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -269,11 +735,6 @@
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-    }
-
-    function escapeHtml(str) {
-        if (!str) return '';
-        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
     }
 </script>
 
