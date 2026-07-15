@@ -20,7 +20,7 @@
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
         body { background-color: var(--bg); color: var(--text); padding: 20px; line-height: 1.6; }
-        .container { max-width: 750px; margin: 0 auto; }
+        .container { max-width: 1200px; margin: 0 auto; }
         
         header {
             text-align: center; margin-bottom: 25px; background: white; padding: 20px; border-radius: 12px;
@@ -73,6 +73,9 @@
         .btn { padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.95rem; font-weight: 600; border: none; display: inline-flex; align-items: center; gap: 6px; }
         .excel-btn { background-color: var(--accent-green); color: white; }
         .excel-btn:hover { background-color: #5ba334; }
+        .filter-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+        .filter-label { font-weight: 700; color: var(--primary); }
+        .filter-row select { min-width: 260px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: #fcfdfe; color: var(--text); }
         
         .no-data { text-align: center; color: var(--text-light); padding: 40px 0; background: white; border-radius: 12px; border: 1px dashed var(--border); }
         .response-card { background: white; border-right: 5px solid var(--primary); padding: 22px; border-radius: 8px; margin-bottom: 20px; border-top: 1px solid var(--border); border-left: 1px solid var(--border); border-bottom: 1px solid var(--border); }
@@ -85,21 +88,25 @@
         .badge { background: #e2ecf5; color: var(--primary); padding: 2px 8px; border-radius: 12px; font-size: 0.85rem; font-weight: 700; }
 
         .dashboard-shell { display: flex; flex-direction: column; gap: 20px; }
-        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-        .metric-card { background: linear-gradient(135deg, var(--primary), #005fa4); color: white; padding: 20px; border-radius: 14px; box-shadow: 0 8px 20px rgba(0, 71, 126, 0.15); }
+        .metrics-grid { display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 16px; }
+        .metric-card { background: linear-gradient(135deg, var(--primary), #005fa4); color: white; padding: 24px; border-radius: 16px; box-shadow: 0 10px 24px rgba(0, 71, 126, 0.16); }
         .metric-label { font-size: 0.95rem; opacity: 0.9; margin-bottom: 10px; }
-        .metric-value { font-size: 2rem; font-weight: 800; }
-        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; align-items: start; }
+        .metric-value { font-size: 2.2rem; font-weight: 800; }
+        .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(280px, 1fr)); gap: 20px; align-items: start; }
         .dashboard-card { padding: 20px; min-height: 320px; }
         .dashboard-card h3 { color: var(--primary); margin-bottom: 12px; font-size: 1rem; font-weight: 800; text-align: center; }
         .chart-canvas-wrap { position: relative; height: 240px; }
         .dashboard-empty { background: white; border: 1px dashed var(--border); border-radius: 12px; padding: 32px; text-align: center; color: var(--text-light); }
-        .locations-list { display: grid; gap: 10px; margin-top: 18px; }
+        .hover-summary-card { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 5; background: rgba(255,255,255,0.96); border: 1px solid var(--border); border-radius: 12px; padding: 12px; box-shadow: 0 8px 18px rgba(0, 71, 126, 0.12); max-height: 180px; overflow: auto; }
+        .hover-summary-title { font-weight: 800; color: var(--primary); margin-bottom: 8px; font-size: 0.95rem; }
+        .hover-summary-list { display: grid; gap: 6px; }
+        .hover-summary-item { background: #f7fbfd; border-radius: 8px; padding: 6px 8px; border: 1px solid #e6eef4; color: var(--text); font-size: 0.9rem; }
+        .locations-list { display: grid; gap: 10px; margin-top: 18px; grid-template-columns: repeat(2, minmax(220px, 1fr)); }
         .location-pill { background: #f7fbfd; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; color: var(--text); font-weight: 600; }
 
         @media (max-width: 768px) {
             .nav-tabs { flex-direction: column; }
-            .charts-grid { grid-template-columns: 1fr; }
+            .metrics-grid, .charts-grid, .locations-list { grid-template-columns: 1fr; }
         }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -144,7 +151,66 @@
             window.dashboardCharts = {};
         }
 
-        function createDashboardChart(canvasId, type, labels, data, colors) {
+        function showHoverSummary(title, selectedValue, locations) {
+            const summaryCard = document.getElementById('hoverSummaryCard');
+            const listEl = document.getElementById('hoverSummaryList');
+            if (!summaryCard || !listEl) return;
+
+            if (!selectedValue || !locations || locations.length === 0) {
+                summaryCard.style.display = 'none';
+                listEl.innerHTML = '';
+                return;
+            }
+
+            summaryCard.style.display = 'block';
+            summaryCard.querySelector('.hover-summary-title').innerHTML = `${escapeHtml(title)} — ${escapeHtml(selectedValue)}`;
+            listEl.innerHTML = locations.map((location) => `<div class="hover-summary-item">${escapeHtml(location)}</div>`).join('');
+        }
+
+        function getUniqueLocations(responses) {
+            const locations = responses
+                .map((item) => String(item.location || '').trim())
+                .filter(Boolean);
+            return [...new Set(locations)].sort((a, b) => a.localeCompare(b, 'he'));
+        }
+
+        window.populateLocationFilters = function(responses) {
+            const locations = getUniqueLocations(responses);
+            const selectIds = ['resultsLocationFilter', 'dashboardLocationFilter'];
+
+            selectIds.forEach((id) => {
+                const select = document.getElementById(id);
+                if (!select) return;
+
+                const currentValue = select.value && select.value !== 'all' ? select.value : (window.locationFilterValue || 'all');
+                select.innerHTML = `<option value="all">הכל</option>${locations.map((location) => `<option value="${escapeHtml(location)}">${escapeHtml(location)}</option>`).join('')}`;
+                select.value = locations.includes(currentValue) ? currentValue : 'all';
+            });
+
+            if (!locations.includes(window.locationFilterValue)) {
+                window.locationFilterValue = 'all';
+            }
+        };
+
+        window.applyLocationFilter = function(value) {
+            window.locationFilterValue = value || 'all';
+            const selects = ['resultsLocationFilter', 'dashboardLocationFilter'];
+            selects.forEach((id) => {
+                const select = document.getElementById(id);
+                if (select) select.value = window.locationFilterValue;
+            });
+
+            const allResponses = window.allSurveyResponses || [];
+            const filteredResponses = window.locationFilterValue === 'all'
+                ? allResponses
+                : allResponses.filter((item) => String(item.location || '').trim() === window.locationFilterValue);
+
+            window.allResponsesForExcel = filteredResponses;
+            renderResultsSection(filteredResponses);
+            renderDashboard(filteredResponses);
+        };
+
+        function createDashboardChart(canvasId, type, labels, data, colors, hoverConfig = {}) {
             const canvas = document.getElementById(canvasId);
             if (!canvas) return;
             if (window.dashboardCharts[canvasId]) {
@@ -189,7 +255,21 @@
                             textShadowBlur: 0
                         }
                     },
-                    scales: type === 'bar' ? { y: { beginAtZero: true, ticks: { color: '#62768a' } }, x: { ticks: { color: '#62768a' } } } : {}
+                    scales: type === 'bar' ? { y: { beginAtZero: true, ticks: { color: '#62768a' } }, x: { ticks: { color: '#62768a' } } } : {},
+                    onHover: (event, activeElements) => {
+                        if (!activeElements || !activeElements.length) {
+                            showHoverSummary('', '', []);
+                            return;
+                        }
+
+                        const index = activeElements[0].index;
+                        const selectedValue = labels[index];
+                        const locations = (window.currentDashboardResponses || [])
+                            .filter((item) => String(item[hoverConfig.field] || '').trim() === selectedValue)
+                            .map((item) => String(item.location || 'לא צוין').trim());
+
+                        showHoverSummary(hoverConfig.title || '', selectedValue, locations);
+                    }
                 }
             });
         }
@@ -262,6 +342,8 @@
             const socialYes = counts.socialMeeting.yes;
             const socialNo = counts.socialMeeting.no;
 
+            window.currentDashboardResponses = responses;
+
             container.innerHTML = `
                 <div class="card">
                     <h3 class="card-title">המקומות שסקרו</h3>
@@ -324,76 +406,24 @@
             `;
 
             requestAnimationFrame(() => {
-                createDashboardChart('chartStroller', 'doughnut', ['כן', 'לא'], [strollerYes, strollerNo], ['#00477e', '#f28d22']);
-                createDashboardChart('chartBarriers', 'doughnut', ['כן', 'לא'], [barriersYes, barriersNo], ['#6ebb44', '#f28d22']);
-                createDashboardChart('chartResting', 'doughnut', ['כן', 'לא'], [restingYes, restingNo], ['#00477e', '#f28d22']);
-                createDashboardChart('chartPlay', 'doughnut', ['כן', 'לא'], [playYes, playNo], ['#00a5bc', '#f28d22']);
-                createDashboardChart('chartActive', 'doughnut', ['כן', 'לא'], [activeYes, activeNo], ['#00477e', '#f28d22']);
-                createDashboardChart('chartParentFacilities', 'doughnut', ['כן', 'לא'], [parentFacilitiesYes, parentFacilitiesNo], ['#6ebb44', '#f28d22']);
-                createDashboardChart('chartInteraction', 'doughnut', ['כן', 'לא'], [interactionYes, interactionNo], ['#00a5bc', '#f28d22']);
-                createDashboardChart('chartShade', 'doughnut', ['כן', 'לא'], [shadeYes, shadeNo], ['#00477e', '#f28d22']);
-                createDashboardChart('chartSocial', 'doughnut', ['כן', 'לא'], [socialYes, socialNo], ['#00477e', '#f28d22']);
+                createDashboardChart('chartStroller', 'doughnut', ['כן', 'לא'], [strollerYes, strollerNo], ['#00477e', '#f28d22'], { title: 'נגישות עגלות', field: 'strollerAccessibility' });
+                createDashboardChart('chartBarriers', 'doughnut', ['כן', 'לא'], [barriersYes, barriersNo], ['#6ebb44', '#f28d22'], { title: 'נוכחות מכשולים', field: 'barriers' });
+                createDashboardChart('chartResting', 'doughnut', ['כן', 'לא'], [restingYes, restingNo], ['#00477e', '#f28d22'], { title: 'מקום לעצירה ומנוחה', field: 'restingSpace' });
+                createDashboardChart('chartPlay', 'doughnut', ['כן', 'לא'], [playYes, playNo], ['#00a5bc', '#f28d22'], { title: 'אפשרות למשחק וסקרנות', field: 'playOpportunities' });
+                createDashboardChart('chartActive', 'doughnut', ['כן', 'לא'], [activeYes, activeNo], ['#00477e', '#f28d22'], { title: 'ילד פעיל במרחב', field: 'activeChildSpace' });
+                createDashboardChart('chartParentFacilities', 'doughnut', ['כן', 'לא'], [parentFacilitiesYes, parentFacilitiesNo], ['#6ebb44', '#f28d22'], { title: 'מתקנים להורה', field: 'parentFacilities' });
+                createDashboardChart('chartInteraction', 'doughnut', ['כן', 'לא'], [interactionYes, interactionNo], ['#00a5bc', '#f28d22'], { title: 'אינטראקציית הורה-ילד', field: 'parentChildInteraction' });
+                createDashboardChart('chartShade', 'doughnut', ['כן', 'לא'], [shadeYes, shadeNo], ['#00477e', '#f28d22'], { title: 'מצב הצל במקום', field: 'shade' });
+                createDashboardChart('chartSocial', 'doughnut', ['כן', 'לא'], [socialYes, socialNo], ['#00477e', '#f28d22'], { title: 'עידוד מפגש חברתי', field: 'socialMeeting' });
             });
         }
 
-        function renderAnswer(value, type = 'text') {
-            const normalized = String(value || '').trim();
-            if (type === 'boolean') {
-                return normalized ? `<span class="badge">${escapeHtml(normalized)}</span>` : '<span class="badge">לא צוין</span>';
-            }
-            return escapeHtml(normalized || 'לא צוין');
-        }
-
-        // פונקציית שליחת הטופס ל-Firebase
-        window.handleSubmit = async function(event) {
-            event.preventDefault();
-            
-            const surveyData = {
-                timestamp: Date.now(),
-                date: new Date().toLocaleString('he-IL'),
-                location: document.getElementById('location').value.trim(),
-                strollerAccessibility: document.querySelector('input[name="strollerAccessibility"]:checked')?.value || 'לא צוין',
-                barriers: document.querySelector('input[name="barriers"]:checked')?.value || 'לא צוין',
-                barriersDetails: document.getElementById('barriersDetails').value.trim() || 'לא צוין',
-                restingSpace: document.querySelector('input[name="restingSpace"]:checked')?.value || 'לא צוין',
-                restingSpaceDetails: document.getElementById('restingSpaceDetails').value.trim() || 'לא צוין',
-                height95View: document.getElementById('height95View').value.trim() || 'לא צוין',
-                playOpportunities: document.querySelector('input[name="playOpportunities"]:checked')?.value || 'לא צוין',
-                playOpportunitiesDetails: document.getElementById('playOpportunitiesDetails').value.trim() || 'לא צוין',
-                activeChildSpace: document.querySelector('input[name="activeChildSpace"]:checked')?.value || 'לא צוין',
-                parentFacilities: document.querySelector('input[name="parentFacilities"]:checked')?.value || 'לא צוין',
-                parentFacilitiesDetails: document.getElementById('parentFacilitiesDetails').value.trim() || 'לא צוין',
-                parentChildInteraction: document.querySelector('input[name="parentChildInteraction"]:checked')?.value || 'לא צוין',
-                shade: document.getElementById('shade').value || 'לא צוין',
-                socialMeeting: document.querySelector('input[name="socialMeeting"]:checked')?.value || 'לא צוין',
-                magicMoment: document.getElementById('magicMoment').value.trim() || 'לא צוין',
-                learningAdditions: document.getElementById('learningAdditions').value.trim() || 'לא צוין'
-            };
-
-            try {
-                // כתיבה ישירה לאוסף ב-Firebase בענן
-                await addDoc(collection(db, "survey_responses"), surveyData);
-                document.getElementById('surveyForm').reset();
-                alert('טופס נשלח בהצלחה!');
-                
-                const resultsTabBtn = document.querySelectorAll('.tab-btn')[1];
-                resultsTabBtn.click();
-            } catch (error) {
-                console.error("Error adding document: ", error);
-                alert('שגיאה בשמירת הנתונים. ודאי שיש חיבור אינטרנט תקין.');
-            }
-        }
-
-        // האזנה בזמן אמת (Realtime) לשינויים בבסיס הנתונים
-        const q = query(collection(db, "survey_responses"), orderBy("timestamp", "desc"));
-        onSnapshot(q, (querySnapshot) => {
+        function renderResultsSection(responses) {
             const container = document.getElementById('resultsContainer');
-            const responses = querySnapshot.docs.map((doc) => doc.data());
-            window.allResponsesForExcel = responses;
-            
-            if (querySnapshot.empty) {
+            if (!container) return;
+
+            if (!responses || responses.length === 0) {
                 container.innerHTML = '<p class="no-data">עדיין לא נאספו נתונים בסיור.</p>';
-                renderDashboard([]);
                 return;
             }
 
@@ -473,7 +503,64 @@
                 `;
             });
             container.innerHTML = html;
-            renderDashboard(responses);
+        }
+
+        function renderAnswer(value, type = 'text') {
+            const normalized = String(value || '').trim();
+            if (type === 'boolean') {
+                return normalized ? `<span class="badge">${escapeHtml(normalized)}</span>` : '<span class="badge">לא צוין</span>';
+            }
+            return escapeHtml(normalized || 'לא צוין');
+        }
+
+        // פונקציית שליחת הטופס ל-Firebase
+        window.handleSubmit = async function(event) {
+            event.preventDefault();
+            
+            const surveyData = {
+                timestamp: Date.now(),
+                date: new Date().toLocaleString('he-IL'),
+                location: document.getElementById('location').value.trim(),
+                strollerAccessibility: document.querySelector('input[name="strollerAccessibility"]:checked')?.value || 'לא צוין',
+                barriers: document.querySelector('input[name="barriers"]:checked')?.value || 'לא צוין',
+                barriersDetails: document.getElementById('barriersDetails').value.trim() || 'לא צוין',
+                restingSpace: document.querySelector('input[name="restingSpace"]:checked')?.value || 'לא צוין',
+                restingSpaceDetails: document.getElementById('restingSpaceDetails').value.trim() || 'לא צוין',
+                height95View: document.getElementById('height95View').value.trim() || 'לא צוין',
+                playOpportunities: document.querySelector('input[name="playOpportunities"]:checked')?.value || 'לא צוין',
+                playOpportunitiesDetails: document.getElementById('playOpportunitiesDetails').value.trim() || 'לא צוין',
+                activeChildSpace: document.querySelector('input[name="activeChildSpace"]:checked')?.value || 'לא צוין',
+                parentFacilities: document.querySelector('input[name="parentFacilities"]:checked')?.value || 'לא צוין',
+                parentFacilitiesDetails: document.getElementById('parentFacilitiesDetails').value.trim() || 'לא צוין',
+                parentChildInteraction: document.querySelector('input[name="parentChildInteraction"]:checked')?.value || 'לא צוין',
+                shade: document.querySelector('input[name="shade"]:checked')?.value || 'לא צוין',
+                socialMeeting: document.querySelector('input[name="socialMeeting"]:checked')?.value || 'לא צוין',
+                magicMoment: document.getElementById('magicMoment').value.trim() || 'לא צוין',
+                learningAdditions: document.getElementById('learningAdditions').value.trim() || 'לא צוין'
+            };
+
+            try {
+                // כתיבה ישירה לאוסף ב-Firebase בענן
+                await addDoc(collection(db, "survey_responses"), surveyData);
+                document.getElementById('surveyForm').reset();
+                alert('טופס נשלח בהצלחה!');
+                
+                const resultsTabBtn = document.querySelectorAll('.tab-btn')[1];
+                resultsTabBtn.click();
+            } catch (error) {
+                console.error("Error adding document: ", error);
+                alert('שגיאה בשמירת הנתונים. ודאי שיש חיבור אינטרנט תקין.');
+            }
+        }
+
+        // האזנה בזמן אמת (Realtime) לשינויים בבסיס הנתונים
+        window.locationFilterValue = 'all';
+        const q = query(collection(db, "survey_responses"), orderBy("timestamp", "desc"));
+        onSnapshot(q, (querySnapshot) => {
+            const responses = querySnapshot.docs.map((doc) => doc.data());
+            window.allSurveyResponses = responses;
+            window.populateLocationFilters(responses);
+            window.applyLocationFilter(window.locationFilterValue || 'all');
         });
     </script>
 </head>
@@ -498,9 +585,9 @@
     </div>
 
     <div class="nav-tabs">
-        <button class="tab-btn active" onclick="switchView('form-view')">מילוי שאלון סיור</button>
-        <button class="tab-btn" onclick="switchView('results-view')">צפייה בתוצאות ושמירה</button>
-        <button class="tab-btn" onclick="switchView('dashboard-view')">דשבורד סיכום</button>
+        <button class="tab-btn active" onclick="switchView('form-view')"> שאלון סיור</button>
+        <button class="tab-btn" onclick="switchView('results-view')">צפייה בכל התוצאות </button>
+        <button class="tab-btn" onclick="switchView('dashboard-view')">סיכום</button>
     </div>
 
     <!-- חלק א': הטופס -->
@@ -511,7 +598,7 @@
                 <div class="form-group">
                     <label for="location">מיקום מדויק במרחב</label>
                     <select id="location" required>
-                        <option value="">בחר מיקום...</option>
+                        <option value="">בחר מיקום</option>
                         <option value="מרכז פלאים (המרחב מבפנים ומבחוץ)">מרכז פלאים (המרחב מבפנים ומבחוץ)</option>
                         <option value="פארק המשי">פארק המשי</option>
                         <option value="מרכז מסחרי ישמח משה+ גינת משחקים">מרכז מסחרי ישמח משה+ גינת משחקים</option>
@@ -541,7 +628,7 @@
 
                 <div class="form-group">
                     <label for="barriersDetails">אם כן, פרטו:</label>
-                    <textarea id="barriersDetails" placeholder="תארו את המכשולים שהבחנתם בדרך..."></textarea>
+                    <textarea id="barriersDetails" placeholder="תארו את המכשולים שהבחנתם בדרך"></textarea>
                 </div>
 
                 <div class="form-group">
@@ -562,7 +649,7 @@
                 <h3 class="card-title">3. מסתכלים בגובה 95 ס"מ</h3>
                 <div class="form-group">
                     <label for="height95View">מה ילד בגובה 95 ס"מ רואה?</label>
-                    <textarea id="height95View" placeholder="תארו מה נראה מרמת העיניים של ילד בגובה 95 ס"מ..."></textarea>
+                    <textarea id="height95View" placeholder='תארו מה נראה מרמת העיניים של ילד בגובה 95 ס"מ'></textarea>
                 </div>
 
                 <div class="form-group">
@@ -633,12 +720,12 @@
 
                 <div class="form-group">
                     <label for="magicMoment">איזה "רגע קסם" יכול ילד לחוות כאן?</label>
-                    <textarea id="magicMoment" placeholder="תארו רגע מיוחד או קסום שניתן לחוות במקום..."></textarea>
+                    <textarea id="magicMoment" placeholder="תארו רגע מיוחד או קסום שניתן לחוות במקום"></textarea>
                 </div>
 
                 <div class="form-group">
                     <label for="learningAdditions">האם ניתן להוסיף אלמנטים ליצירת הזדמנויות להתפתחות ולמידה?</label>
-                    <textarea id="learningAdditions" placeholder="הצעת רעיונות להוספת אלמנטים לימודיים, משחקיים או חווייתיים..."></textarea>
+                    <textarea id="learningAdditions" placeholder="הצעת רעיונות להוספת אלמנטים לימודיים, משחקיים או חווייתיים"></textarea>
                 </div>
             </div>
 
@@ -654,6 +741,12 @@
                 <button class="btn excel-btn" onclick="exportToCSV()">📊 ייצוא מרכזי לאקסל (CSV)</button>
             </div>
         </div>
+        <div class="filter-row">
+            <label class="filter-label" for="resultsLocationFilter">סינון לפי מיקום</label>
+            <select id="resultsLocationFilter" onchange="applyLocationFilter(this.value)">
+                <option value="all">הכל</option>
+            </select>
+        </div>
         <div id="resultsContainer">
             <p class="no-data">מתחבר לבסיס הנתונים בענן...</p>
         </div>
@@ -667,6 +760,12 @@
                 <div class="action-buttons">
                     <span class="help-text">עדכון בזמן אמת מהטפסים שנשלחו</span>
                 </div>
+            </div>
+            <div class="filter-row">
+                <label class="filter-label" for="dashboardLocationFilter">סינון לפי מיקום</label>
+                <select id="dashboardLocationFilter" onchange="applyLocationFilter(this.value)">
+                    <option value="all">הכל</option>
+                </select>
             </div>
             <div id="dashboardContent">
                 <div class="dashboard-empty">
