@@ -218,7 +218,7 @@
                 activeChildSpace: { yes: 0, no: 0 },
                 parentFacilities: { yes: 0, no: 0 },
                 parentChildInteraction: { yes: 0, no: 0 },
-                shade: { yes: 0, no: 0, partial: 0 },
+                shade: { yes: 0, no: 0 },
                 socialMeeting: { yes: 0, no: 0 }
             };
 
@@ -241,7 +241,6 @@
                 const shadeValue = String(item.shade || '').trim();
                 if (shadeValue === 'כן') counts.shade.yes += 1;
                 if (shadeValue === 'לא') counts.shade.no += 1;
-                if (shadeValue === 'חלקית') counts.shade.partial += 1;
             });
 
             const strollerYes = counts.strollerAccessibility.yes;
@@ -260,7 +259,6 @@
             const interactionNo = counts.parentChildInteraction.no;
             const shadeYes = counts.shade.yes;
             const shadeNo = counts.shade.no;
-            const shadePartial = counts.shade.partial;
             const socialYes = counts.socialMeeting.yes;
             const socialNo = counts.socialMeeting.no;
 
@@ -333,7 +331,7 @@
                 createDashboardChart('chartActive', 'doughnut', ['כן', 'לא'], [activeYes, activeNo], ['#00477e', '#f28d22']);
                 createDashboardChart('chartParentFacilities', 'doughnut', ['כן', 'לא'], [parentFacilitiesYes, parentFacilitiesNo], ['#6ebb44', '#f28d22']);
                 createDashboardChart('chartInteraction', 'doughnut', ['כן', 'לא'], [interactionYes, interactionNo], ['#00a5bc', '#f28d22']);
-                createDashboardChart('chartShade', 'bar', ['כן', 'לא', 'חלקית'], [shadeYes, shadeNo, shadePartial], ['#00477e', '#f28d22', '#00a5bc']);
+                createDashboardChart('chartShade', 'doughnut', ['כן', 'לא'], [shadeYes, shadeNo], ['#00477e', '#f28d22']);
                 createDashboardChart('chartSocial', 'doughnut', ['כן', 'לא'], [socialYes, socialNo], ['#00477e', '#f28d22']);
             });
         }
@@ -483,8 +481,11 @@
 
 <div class="container">
     <header>
-        <img src="לוגו.png" class="logo-placeholder" alt="לוגו גני תקווה">
-        <h1>שיפור המרחב העירוני לגילאי 0-3</h1>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:12px; width:100%; padding:0 8px;">
+            <img src="לוגו.png" class="logo-placeholder" alt="לוגו גני תקווה"  object-fit:cover;  margin-left:auto;">
+            <img src="Libi_1.png" alt="תמונת כותרת" style="max-width:140px; max-height:110px;  margin-right:auto;">
+        </div>
+        <h1>קהילה מלידה בגובה 95</h1>
         <p class="subtitle">איסוף תובנות והערות בזמן סיור במרחב הציבורי</p>
     </header>
 
@@ -509,7 +510,14 @@
                 <h3 class="card-title">1. מידע כללי</h3>
                 <div class="form-group">
                     <label for="location">מיקום מדויק במרחב</label>
-                    <input type="text" id="location" required placeholder="למשל: מרכז הבמה, גינת התקוות, ליד הנדנדות">
+                    <select id="location" required>
+                        <option value="">בחר מיקום...</option>
+                        <option value="מרכז פלאים (המרחב מבפנים ומבחוץ)">מרכז פלאים (המרחב מבפנים ומבחוץ)</option>
+                        <option value="פארק המשי">פארק המשי</option>
+                        <option value="מרכז מסחרי ישמח משה+ גינת משחקים">מרכז מסחרי ישמח משה+ גינת משחקים</option>
+                        <option value="חלק מערבי של שדרת התקווה">חלק מערבי של שדרת התקווה</option>
+                        <option value="מקטע ברחוב דרך הים">מקטע ברחוב דרך הים</option>
+                    </select>
                 </div>
             </div>
 
@@ -603,13 +611,13 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="shade">האם יש צל במקום?</label>
-                    <select id="shade">
-                        <option value="">בחר...</option>
-                        <option value="כן">כן</option>
-                        <option value="לא">לא</option>
-                        <option value="חלקית">חלקית</option>
-                    </select>
+                    <label>האם יש צל במקום?</label>
+                    <div class="radio-group">
+                        <label class="radio-option"><input type="radio" name="shade" value="כן" required> כן</label>
+                        <label class="radio-option"><input type="radio" name="shade" value="לא" required> לא</label>
+                        <label class="radio-option"><input type="radio" name="shade" value="חלקית" required> חלקית</label>
+
+                    </div>
                 </div>
             </div>
 
