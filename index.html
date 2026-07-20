@@ -102,7 +102,15 @@
         .hover-summary-list { display: grid; gap: 6px; }
         .hover-summary-item { background: #f7fbfd; border-radius: 8px; padding: 6px 8px; border: 1px solid #e6eef4; color: var(--text); font-size: 0.9rem; }
         .locations-list { display: grid; gap: 10px; margin-top: 18px; grid-template-columns: repeat(2, minmax(220px, 1fr)); }
-        .location-pill { background: #f7fbfd; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; color: var(--text); font-weight: 600; }
+        .location-pill { background: #f7fbfd; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; color: var(--text); font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .location-count { background: var(--primary); color: white; min-width: 32px; height: 32px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem; padding: 0 8px; flex-shrink: 0; }
+        .open-answers-section { display: grid; gap: 14px; margin-top: 12px; }
+        .open-question-block { background: #f8fbfd; border: 1px solid #e6eef4; border-radius: 12px; padding: 14px; }
+        .open-question-title { font-weight: 800; color: var(--primary); margin-bottom: 10px; font-size: 0.98rem; }
+        .open-answer-item { background: white; border: 1px solid #edf2f7; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+        .open-answer-meta { display: flex; justify-content: flex-start; gap: 8px; align-items: center; color: var(--text-light); font-size: 0.82rem; margin-bottom: 6px; }
+        .open-answer-text { color: var(--text); white-space: pre-line; line-height: 1.7; }
+        .open-answer-empty { color: var(--text-light); font-size: 0.95rem; padding: 8px 0; }
 
         @media (max-width: 768px) {
             body { padding: 10px; }
@@ -283,6 +291,26 @@
             });
         }
 
+        function getLocationCounts(responses) {
+            const counts = {};
+            responses.forEach((item) => {
+                const location = String(item.location || 'לא צוין').trim() || 'לא צוין';
+                counts[location] = (counts[location] || 0) + 1;
+            });
+
+            return Object.entries(counts).sort(([a], [b]) => a.localeCompare(b, 'he'));
+        }
+
+        function getOpenAnswersForQuestion(responses, key) {
+            return responses
+                .map((item) => ({
+                    location: String(item.location || 'לא צוין').trim() || 'לא צוין',
+                    answer: String(item[key] || '').trim()
+                }))
+                .filter((entry) => entry.answer && entry.answer !== 'לא צוין')
+                .sort((a, b) => a.location.localeCompare(b.location, 'he'));
+        }
+
         function renderDashboard(responses) {
             const container = document.getElementById('dashboardContent');
             if (!container) return;
@@ -307,7 +335,7 @@
                 activeChildSpace: { yes: 0, no: 0 },
                 parentFacilities: { yes: 0, no: 0 },
                 parentChildInteraction: { yes: 0, no: 0 },
-                shade: { yes: 0, no: 0 },
+                shade: { yes: 0, no: 0, partial: 0 },
                 socialMeeting: { yes: 0, no: 0 }
             };
 
@@ -330,6 +358,7 @@
                 const shadeValue = String(item.shade || '').trim();
                 if (shadeValue === 'כן') counts.shade.yes += 1;
                 if (shadeValue === 'לא') counts.shade.no += 1;
+                if (shadeValue === 'חלקית') counts.shade.partial += 1;
             });
 
             const strollerYes = counts.strollerAccessibility.yes;
@@ -348,21 +377,28 @@
             const interactionNo = counts.parentChildInteraction.no;
             const shadeYes = counts.shade.yes;
             const shadeNo = counts.shade.no;
+            const shadePartial = counts.shade.partial;
             const socialYes = counts.socialMeeting.yes;
             const socialNo = counts.socialMeeting.no;
 
             window.currentDashboardResponses = responses;
+            const locationCounts = getLocationCounts(responses);
 
             container.innerHTML = `
                 <div class="card">
-                    <h3 class="card-title">המקומות שסקרו</h3>
+                    <h3 class="card-title">המקומות שביקרו</h3>
                     <div class="locations-list">
-                        ${responses.map((item) => `<div class="location-pill">${escapeHtml(item.location || 'לא צוין')}</div>`).join('')}
+                        ${locationCounts.map(([location, count]) => `
+                            <div class="location-pill">
+                                <span>${escapeHtml(location)}</span>
+                                <span class="location-count">${count}</span>
+                            </div>
+                        `).join('')}
                     </div>
                 </div>
                 <div class="metrics-grid">
                     <div class="metric-card">
-                        <div class="metric-label">סה"כ מיקומים שנסקרו</div>
+                        <div class="metric-label">סה"כ מילאו שאלון</div>
                         <div class="metric-value">${responses.length}</div>
                     </div>
                     <div class="metric-card">
@@ -412,6 +448,37 @@
                         <div class="chart-canvas-wrap"><canvas id="chartSocial"></canvas></div>
                     </div>
                 </div>
+                <div class="card">
+                    <h3 class="card-title">תשובות לשאלות פתוחות</h3>
+                    <div class="open-answers-section">
+                        ${[
+                            { key: 'barriersDetails', title: 'פרטים על מכשולים בדרך' },
+                            { key: 'restingSpaceDetails', title: 'פרטים על מקום לעצירה ומנוחה' },
+                            { key: 'height95View', title: 'מה ילד בגובה 95 ס"מ רואה?' },
+                            { key: 'playOpportunitiesDetails', title: 'פרטים על אפשרויות משחק וסקרנות' },
+                            { key: 'parentFacilitiesDetails', title: 'פרטים על מתקנים להורה' },
+                            { key: 'magicMoment', title: 'איזה רגע קסם יכול ילד לחוות כאן?' },
+                            { key: 'learningAdditions', title: 'הצעות להוספת אלמנטים להתפתחות ולמידה' }
+                        ].map(({ key, title }) => {
+                            const entries = getOpenAnswersForQuestion(responses, key);
+                            return `
+                                <div class="open-question-block">
+                                    <div class="open-question-title">${escapeHtml(title)}</div>
+                                    ${entries.length > 0
+                                        ? entries.map((entry) => `
+                                            <div class="open-answer-item">
+                                                <div class="open-answer-meta">
+                                                    <span>${escapeHtml(entry.location)}</span>
+                                                </div>
+                                                <div class="open-answer-text">${escapeHtml(entry.answer)}</div>
+                                            </div>
+                                        `).join('')
+                                        : '<div class="open-answer-empty">אין תשובות להצגה</div>'}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
             `;
 
             requestAnimationFrame(() => {
@@ -422,7 +489,7 @@
                 createDashboardChart('chartActive', 'doughnut', ['כן', 'לא'], [activeYes, activeNo], ['#00477e', '#f28d22'], { title: 'ילד פעיל במרחב', field: 'activeChildSpace' });
                 createDashboardChart('chartParentFacilities', 'doughnut', ['כן', 'לא'], [parentFacilitiesYes, parentFacilitiesNo], ['#6ebb44', '#f28d22'], { title: 'מתקנים להורה', field: 'parentFacilities' });
                 createDashboardChart('chartInteraction', 'doughnut', ['כן', 'לא'], [interactionYes, interactionNo], ['#00a5bc', '#f28d22'], { title: 'אינטראקציית הורה-ילד', field: 'parentChildInteraction' });
-                createDashboardChart('chartShade', 'doughnut', ['כן', 'לא'], [shadeYes, shadeNo], ['#00477e', '#f28d22'], { title: 'מצב הצל במקום', field: 'shade' });
+                createDashboardChart('chartShade', 'doughnut', ['כן', 'לא', 'חלקית'], [shadeYes, shadeNo, shadePartial], ['#00477e', '#f28d22', '#00a5bc'], { title: 'מצב הצל במקום', field: 'shade' });
                 createDashboardChart('chartSocial', 'doughnut', ['כן', 'לא'], [socialYes, socialNo], ['#00477e', '#f28d22'], { title: 'עידוד מפגש חברתי', field: 'socialMeeting' });
             });
         }
@@ -553,9 +620,9 @@
                 await addDoc(collection(db, "survey_responses"), surveyData);
                 document.getElementById('surveyForm').reset();
                 alert('טופס נשלח בהצלחה!');
-                
-                const resultsTabBtn = document.querySelectorAll('.tab-btn')[1];
-                resultsTabBtn.click();
+
+                switchView('form-view', document.querySelector('.tab-btn[data-view="form-view"]'));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
             } catch (error) {
                 console.error("Error adding document: ", error);
                 alert('שגיאה בשמירת הנתונים. ודאי שיש חיבור אינטרנט תקין.');
@@ -594,9 +661,9 @@
     </div>
 
     <div class="nav-tabs">
-        <button class="tab-btn active" onclick="switchView('form-view')"> שאלון סיור</button>
-        <button class="tab-btn" onclick="switchView('results-view')">צפייה בכל התוצאות </button>
-        <button class="tab-btn" onclick="switchView('dashboard-view')">סיכום</button>
+        <button class="tab-btn active" data-view="form-view" onclick="switchView('form-view', this)"> שאלון סיור</button>
+        <button class="tab-btn" data-view="results-view" onclick="switchView('results-view', this)">צפייה בכל התוצאות </button>
+        <button class="tab-btn" data-view="dashboard-view" onclick="switchView('dashboard-view', this)">סיכום</button>
     </div>
 
     <!-- חלק א': הטופס -->
@@ -787,11 +854,20 @@
 </div>
 
 <script>
-    function switchView(viewId) {
+    function switchView(viewId, triggerElement) {
         document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.getElementById(viewId).classList.add('active');
-        event.currentTarget.classList.add('active');
+        const view = document.getElementById(viewId);
+        if (view) view.classList.add('active');
+
+        const button = triggerElement || document.querySelector(`.tab-btn[data-view="${viewId}"]`);
+        if (button) button.classList.add('active');
+
+        if (view) {
+            view.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
     }
 
     function exportToCSV() {
